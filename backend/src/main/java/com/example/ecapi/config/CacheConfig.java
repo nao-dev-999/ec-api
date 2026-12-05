@@ -62,20 +62,18 @@ public class CacheConfig {
                 mapper.getTypeFactory().constructCollectionType(List.class, CategoryResult.class);
         JavaType productType = mapper.getTypeFactory().constructType(ProductResult.class);
 
-        RedisCacheManager redisCacheManager =
-                RedisCacheManager.builder(connectionFactory)
-                        .cacheDefaults(baseConfig.entryTtl(Duration.ofMinutes(10)))
-                        .withInitialCacheConfigurations(
-                                Map.of(
-                                        PRODUCTS_CACHE,
-                                        typedConfig(baseConfig, mapper, productType)
-                                                .entryTtl(Duration.ofSeconds(60)),
-                                        CATEGORIES_CACHE,
-                                        typedConfig(baseConfig, mapper, categoryListType)
-                                                .entryTtl(Duration.ofMinutes(10))))
-                        .transactionAware()
-                        .build();
-        return redisCacheManager;
+        return RedisCacheManager.builder(connectionFactory)
+                .cacheDefaults(baseConfig.entryTtl(Duration.ofMinutes(10)))
+                .withInitialCacheConfigurations(
+                        Map.of(
+                                PRODUCTS_CACHE,
+                                typedConfig(baseConfig, mapper, productType)
+                                        .entryTtl(Duration.ofSeconds(60)),
+                                CATEGORIES_CACHE,
+                                typedConfig(baseConfig, mapper, categoryListType)
+                                        .entryTtl(Duration.ofMinutes(10))))
+                .transactionAware()
+                .build();
     }
 
     private static RedisCacheConfiguration typedConfig(
