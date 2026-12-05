@@ -1,21 +1,22 @@
 package com.example.ecapi.config;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.example.ecapi.service.category.dto.CategoryResult;
+import com.example.ecapi.service.product.dto.ProductResult;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
-import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.EnableCaching;
-import org.springframework.cache.transaction.TransactionAwareCacheManagerProxy;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.cache.RedisCacheConfiguration;
 import org.springframework.data.redis.cache.RedisCacheManager;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
-import org.springframework.data.redis.serializer.GenericJackson2JsonRedisSerializer;
+import org.springframework.data.redis.serializer.GenericJacksonJsonRedisSerializer;
+import org.springframework.data.redis.serializer.JacksonJsonRedisSerializer;
 import org.springframework.data.redis.serializer.RedisSerializationContext;
 import org.springframework.data.redis.serializer.StringRedisSerializer;
+import tools.jackson.databind.JavaType;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * 読み取り頻度が高いレスポンスをRedisにキャッシュする設定。
@@ -32,15 +33,17 @@ public class CacheConfig {
     private static final String PRODUCTS_CACHE = "products";
     private static final String CATEGORIES_CACHE = "categories";
 
-    // TransactionAwareCacheManagerProxyでラップし、@Transactionalメソッド内のCacheEvict/Cacheable操作を
+    // transactionAware()で、@Transactionalメソッド内のCacheEvict/Cacheable操作を
     // トランザクションのコミット後まで遅延させる（ロールバック時にキャッシュだけ食い違うのを防ぐため）。
+    // 注意: RedisCacheManagerをBeanにせずTransactionAwareCacheManagerProxyで包むと、
+    // afterPropertiesSet()が呼ばれずwithInitialCacheConfigurationsの個別設定（シリアライザ・TTL）が
+    // 読み込まれない。その場合キャッシュはcacheDefaultsで実行時生成されてしまうため、
+    // RedisCacheManager自体をBeanとして返す。
     @Bean
-    public CacheManager cacheManager(RedisConnectionFactory connectionFactory) {
-        ObjectMapper mapper = new ObjectMapper();
-        mapper.registerModule(new JavaTimeModule());
-        mapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
-        GenericJackson2JsonRedisSerializer valueSerializer =
-                new GenericJackson2JsonRedisSerializer(mapper);
+    public RedisCacheManager cacheManager(RedisConnectionFactory connectionFactory) {
+        // Jackson 3はjava.time対応が標準で組み込まれ、日時もISO文字列で出力されるのがデフォルト
+        // （Jackson 2時代のJavaTimeModule登録・WRITE_DATES_AS_TIMESTAMPS無効化は不要）。
+        JsonMapper mapper = JsonMapper.builder().build();
 
         RedisCacheConfiguration baseConfig =
                 RedisCacheConfiguration.defaultCacheConfig()
@@ -49,17 +52,34 @@ public class CacheConfig {
                                         new StringRedisSerializer()))
                         .serializeValuesWith(
                                 RedisSerializationContext.SerializationPair.fromSerializer(
-                                        valueSerializer));
+                                        new GenericJacksonJsonRedisSerializer(mapper)));
 
-        RedisCacheManager redisCacheManager =
-                RedisCacheManager.builder(connectionFactory)
-                        .cacheDefaults(baseConfig.entryTtl(Duration.ofMinutes(10)))
-                        .withInitialCacheConfigurations(
-                                Map.of(
-                                        PRODUCTS_CACHE, baseConfig.entryTtl(Duration.ofSeconds(60)),
-                                        CATEGORIES_CACHE,
-                                                baseConfig.entryTtl(Duration.ofMinutes(10))))
-                        .build();
-        return new TransactionAwareCacheManagerProxy(redisCacheManager);
+        // GenericJacksonJsonRedisSerializerにカスタムJsonMapperを渡すと型情報（@class）が付かず、
+        // 読み出し時にLinkedHashMapとして復元されてClassCastExceptionになる。
+        // そのためキャッシュごとに復元先の型を明示したシリアライザを使う
+        // （デフォルトタイピングを有効化する方式はデシリアライズ脆弱性の懸念があるため採らない）。
+        JavaType categoryListType =
+                mapper.getTypeFactory().constructCollectionType(List.class, CategoryResult.class);
+        JavaType productType = mapper.getTypeFactory().constructType(ProductResult.class);
+
+        return RedisCacheManager.builder(connectionFactory)
+                .cacheDefaults(baseConfig.entryTtl(Duration.ofMinutes(10)))
+                .withInitialCacheConfigurations(
+                        Map.of(
+                                PRODUCTS_CACHE,
+                                typedConfig(baseConfig, mapper, productType)
+                                        .entryTtl(Duration.ofSeconds(60)),
+                                CATEGORIES_CACHE,
+                                typedConfig(baseConfig, mapper, categoryListType)
+                                        .entryTtl(Duration.ofMinutes(10))))
+                .transactionAware()
+                .build();
+    }
+
+    private static RedisCacheConfiguration typedConfig(
+            RedisCacheConfiguration baseConfig, JsonMapper mapper, JavaType type) {
+        return baseConfig.serializeValuesWith(
+                RedisSerializationContext.SerializationPair.fromSerializer(
+                        new JacksonJsonRedisSerializer<>(mapper, type)));
     }
 }
