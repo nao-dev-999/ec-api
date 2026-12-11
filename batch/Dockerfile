@@ -1,6 +1,6 @@
 # ビルドステージ
 # ビルドコンテキストはリポジトリルート（core/backendとGradleマルチモジュールを共有するため）
-FROM public.ecr.aws/amazoncorretto/amazoncorretto:25 AS build
+FROM public.ecr.aws/amazoncorretto/amazoncorretto:27 AS build
 WORKDIR /app
 COPY gradlew ./
 COPY gradle ./gradle
@@ -14,7 +14,7 @@ RUN chmod +x gradlew
 RUN ./gradlew :batch:bootJar --no-daemon -x spotlessCheck
 
 # 実行ステージ
-FROM public.ecr.aws/amazoncorretto/amazoncorretto:25 AS runtime
+FROM public.ecr.aws/amazoncorretto/amazoncorretto:27 AS runtime
 WORKDIR /app
 COPY --from=build /app/batch/build/libs/*.jar app.jar
 
