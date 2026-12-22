@@ -50,10 +50,10 @@ dependencies {
     testImplementation("org.testcontainers:testcontainers-postgresql")
 
     // ─── データ駆動テスト（testsupport.data）: Excel形式パーサーが使用 ─────
-    testImplementation("org.apache.poi:poi:6.0.0")
-    testImplementation("org.apache.poi:poi-ooxml:6.0.0")
+    testImplementation("org.apache.poi:poi:6.0.1")
+    testImplementation("org.apache.poi:poi-ooxml:6.0.1")
 
-    implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.0")
+    implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.3.0")
 }
 
 tasks.withType<Test> {
