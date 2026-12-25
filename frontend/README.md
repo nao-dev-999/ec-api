@@ -45,8 +45,36 @@ Next.js (App Router) + TypeScript で実装した EC サイトのフロントエ
 | `npm run format`             | Prettier で全ファイルを整形                         |
 | `npm run format:check`       | 整形されているかチェック(CI 向け・ファイル変更なし) |
 | `npm run generate:api-types` | OpenAPI 定義から `src/lib/api/schema.d.ts` を再生成 |
+| `npm test`                   | ユニットテスト(Vitest)を実行                        |
+| `npm run test:e2e`           | E2E テスト(Playwright)を実行                        |
+| `npm run test:e2e:ui`        | E2E テストを Playwright UI モードで実行             |
 
 `generate:api-types` はバックエンド起動中に実行します(既定で `http://localhost:8080/v3/api-docs` を参照。`API_DOCS_URL` で変更可)。バックエンドの API を変更したら再生成してください。
+
+## E2E テスト(Playwright)
+
+`e2e/` 配下に Playwright によるブラウザ操作のテストがあります。
+
+```bash
+# 初回のみ: テスト用ブラウザをインストール
+npx playwright install chromium
+
+npm run test:e2e
+```
+
+- バックエンドは不要です。`playwright.config.ts` の `webServer` で次の2つを自動起動します。
+  - `e2e/mock-api/server.mjs` — バックエンド API のモック(ポート 3101)。商品・ログイン・カート等をメモリ上で再現します。
+  - `next dev --port 3100` — `NEXT_PUBLIC_API_BASE_URL` をモック API に向けたフロントエンド。
+- 商品一覧・詳細はサーバーコンポーネントから API を呼ぶため、`page.route()` ではなくモックサーバー方式にしています。
+- モック API の状態はテストごとに `POST /__reset` で初期化されます(`e2e/fixtures.ts`)。状態を共有するため直列実行です。
+- テスト用アカウント: 顧客 `customer@example.com` / `password`、管理者 `admin@example.com` / `password`。
+- 新しい画面をテストするときは、その画面が呼ぶ API を `e2e/mock-api/server.mjs` に追加してください。
+
+| ファイル                     | 内容                                                      |
+| ---------------------------- | --------------------------------------------------------- |
+| `e2e/customer-login.spec.ts` | トップ→ログイン画面遷移、ログイン失敗/成功、ログアウト    |
+| `e2e/shopping.spec.ts`       | 商品一覧・詳細、404、未ログイン時のカート追加、カート操作 |
+| `e2e/admin-login.spec.ts`    | 管理者ログイン成功/失敗                                   |
 
 ## 画面構成
 
