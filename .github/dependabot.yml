@@ -17,6 +17,11 @@ updates:
       npm-dependencies:
         patterns:
           - "*"
+    ignore:
+      # typescript-eslint(eslint-config-next経由)とopenapi-typescriptがTS 7未対応のため、
+      # 両者がTS 7をサポートするまでメジャー更新を止める
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "terraform"
     directory: "/infrastructure/terraform"
