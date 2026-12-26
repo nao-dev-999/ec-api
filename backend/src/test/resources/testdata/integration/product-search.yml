@@ -1,0 +1,26 @@
+# testdata/integration/product-search.yml
+# ProductSearchIntegrationTest 用。ProductSpecification の検索条件を本物の DB で確かめる。
+
+tables:
+  product:
+    - id: 3101
+      name: "ワイヤレスマウス"
+      description: "静音クリックのBluetoothマウス"
+      price: 3000
+      stock: 5
+    - id: 3102
+      name: "Gaming MOUSE"
+      description: "高DPIの有線マウス"
+      price: 8000
+      stock: 5
+    - id: 3103
+      name: "メカニカルキーボード"
+      description: "青軸のフルサイズキーボード"
+      price: 12000
+      stock: 5
+    - id: 3104
+      name: "USBマウスパッド"
+      description: "販売終了品"
+      price: 800
+      stock: 10
+      is_deleted: true
