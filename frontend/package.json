@@ -12,6 +12,7 @@
     "generate:api-types": "openapi-typescript ${API_DOCS_URL:-http://localhost:8080/v3/api-docs} -o src/lib/api/schema.d.ts",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "test:e2e:system": "playwright test --config playwright.system.config.ts",
     "test:e2e:ui": "playwright test --ui"
   },
   "dependencies": {

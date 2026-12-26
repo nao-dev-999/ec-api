@@ -71,6 +71,23 @@ npm run test:e2e
 - 新しい画面をテストするときは、その画面が呼ぶ API を `e2e/mock-api/server.mjs` に追加してください。
 - CI では PR ごとには実行せず、毎日 03:00 JST に `.github/workflows/e2e-nightly.yml` で実行します。ブランチで確かめたいときは Actions 画面から手動実行(Run workflow)できます。
 
+### システム E2E
+
+`e2e-system/` 配下は、モックを使わず本物のバックエンドにつないで動かすテストです。Docker と JDK 25 が必要です。
+
+```bash
+# リポジトリルートで: バックエンドの jar を作る
+./gradlew :backend:bootJar
+
+# frontend/ で
+npm run test:e2e:system
+```
+
+- `playwright.system.config.ts` の `webServer` が、PostgreSQL・Redis(`e2e-system/docker-compose.yml`、ポート 55432・56379)、バックエンド(ポート 8180)、`next build` したフロントエンド(ポート 3200)を起動します。
+- 実行の最初に DB と Redis を空にし、`e2e-system/seed.sql` を入れます(`e2e-system/global-setup.ts`)。
+- テスト用アカウント: 顧客 `e2e-customer@example.com`、従業員 `e2e-admin@example.com`(ADMIN)・`e2e-sales@example.com`(SALES)。パスワードはすべて `password`。
+- CI では `e2e-nightly.yml` の `system-e2e` ジョブで夜間に実行します。
+
 | ファイル                     | 内容                                                      |
 | ---------------------------- | --------------------------------------------------------- |
 | `e2e/customer-login.spec.ts` | トップ→ログイン画面遷移、ログイン失敗/成功、ログアウト    |

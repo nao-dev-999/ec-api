@@ -42,7 +42,12 @@ test.describe("管理画面の商品管理と顧客画面への反映", () => {
       .getByRole("listitem")
       .filter({ hasText: "スマートウォッチ" });
     await card.getByTitle("削除").click();
-    await page.locator(".btn-danger-solid").click();
+    // 確認モーダル（見出しの親要素）の「削除」を押す
+    await page
+      .getByRole("heading", { name: "商品を削除しますか？" })
+      .locator("..")
+      .getByRole("button", { name: "削除" })
+      .click();
     await expect(
       page.getByText("「スマートウォッチ」を削除しました"),
     ).toBeVisible();

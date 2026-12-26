@@ -10,11 +10,11 @@ backend・batch・frontend のテストを「単体・スライス」「統合�
 
 区分は「どこまでを本物で動かすか」で決める。
 
-| 区分 | 本物で動かす範囲 | モック・偽物にするもの | 実行タイミング |
-|------|------------------|------------------------|----------------|
-| 単体・スライス | 1クラス、または Spring の1層 | テスト対象の外側（他の層・外部 API） | ローカル / PR / main への push |
-| 統合 | 複数の層をまとめて（Spring 全体） | システムの外側（外部 API） | ローカル / PR / main への push |
-| E2E | ブラウザから画面を操作する流れ（frontend E2E は backend をモック API に差し替え、システム E2E はすべて本物） | frontend E2E: backend。システム E2E: 外部サービス（決済など）のみ | 夜間 |
+| 区分           | 本物で動かす範囲                                                                                             | モック・偽物にするもの                                            | 実行タイミング                 |
+| -------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- | ------------------------------ |
+| 単体・スライス | 1クラス、または Spring の1層                                                                                 | テスト対象の外側（他の層・外部 API）                              | ローカル / PR / main への push |
+| 統合           | 複数の層をまとめて（Spring 全体）                                                                            | システムの外側（外部 API）                                        | ローカル / PR / main への push |
+| E2E            | ブラウザから画面を操作する流れ（frontend E2E は backend をモック API に差し替え、システム E2E はすべて本物） | frontend E2E: backend。システム E2E: 外部サービス（決済など）のみ | 夜間                           |
 
 ```
             ▲  E2E            少なく・主要な流れだけ
@@ -30,13 +30,13 @@ backend・batch・frontend のテストを「単体・スライス」「統合�
 
 ### 粒度
 
-| 種類 | 書き方 | 確かめること | 例 |
-|------|--------|--------------|-----|
-| 単体 | `@ExtendWith(MockitoExtension.class)`（Spring を起動しない） | クラスの中の Java のロジック（分岐・変換・例外・計算） | `service/**/*ServiceTest`、batch の Processor / Reader / Listener |
-| 単体（外部依存は本物） | Testcontainers で依存先だけ起動し、対象を `new` する | 外部ミドルウェアと組み合わせて初めて成り立つロジック | `filter/RateLimitingFilterTest`（Redis） |
-| スライス（Web層） | `@WebMvcTest(XxxController.class)` + `@MockitoBean` | URL の対応、パラメータの変換、JSON の形、例外からステータスコードへの変換 | `controller/**/*ControllerTest` |
-| スライス（DB層） | `@DataJpaTest` + Testcontainers の PostgreSQL | 自作のクエリ・Specification・論理削除など、DB と組み合わさる挙動 | `repository/*RepositoryTest` |
-| frontend 単体 | Vitest + jsdom | 関数のロジック、コンポーネント単体の表示と操作 | `src/**/*.test.ts(x)` |
+| 種類                   | 書き方                                                       | 確かめること                                                              | 例                                                                |
+| ---------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| 単体                   | `@ExtendWith(MockitoExtension.class)`（Spring を起動しない） | クラスの中の Java のロジック（分岐・変換・例外・計算）                    | `service/**/*ServiceTest`、batch の Processor / Reader / Listener |
+| 単体（外部依存は本物） | Testcontainers で依存先だけ起動し、対象を `new` する         | 外部ミドルウェアと組み合わせて初めて成り立つロジック                      | `filter/RateLimitingFilterTest`（Redis）                          |
+| スライス（Web層）      | `@WebMvcTest(XxxController.class)` + `@MockitoBean`          | URL の対応、パラメータの変換、JSON の形、例外からステータスコードへの変換 | `controller/**/*ControllerTest`                                   |
+| スライス（DB層）       | `@DataJpaTest` + Testcontainers の PostgreSQL                | 自作のクエリ・Specification・論理削除など、DB と組み合わさる挙動          | `repository/*RepositoryTest`                                      |
+| frontend 単体          | Vitest + jsdom                                               | 関数のロジック、コンポーネント単体の表示と操作                            | `src/**/*.test.ts(x)`                                             |
 
 ### ルール
 
@@ -52,11 +52,11 @@ backend・batch・frontend のテストを「単体・スライス」「統合�
 
 ### 粒度
 
-| 種類 | 書き方 | 確かめること | 例 |
-|------|--------|--------------|-----|
-| backend 統合（Service 起点） | `@DataDrivenTest`（`@SpringBootTest` + Testcontainers の PostgreSQL・Redis）+ `@TestData` | トランザクション（ロールバック含む）、キャッシュの登録と削除、本物の検索条件 | `ProductServiceIntegrationTest` |
-| backend 統合（HTTP 起点） | `@SpringBootTest` + `@AutoConfigureMockMvc`（**フィルタあり**） | 認証・認可（`SecurityConfig`）、フィルタの登録と順序、主要 API の HTTP から DB までの流れ | （未作成） |
-| batch 統合 | `@SpringBatchTest` + Testcontainers | ジョブを最初から最後まで動かした結果 | （未作成） |
+| 種類                         | 書き方                                                                                    | 確かめること                                                                              | 例                              |
+| ---------------------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------- |
+| backend 統合（Service 起点） | `@DataDrivenTest`（`@SpringBootTest` + Testcontainers の PostgreSQL・Redis）+ `@TestData` | トランザクション（ロールバック含む）、キャッシュの登録と削除、本物の検索条件              | `ProductServiceIntegrationTest` |
+| backend 統合（HTTP 起点）    | `@SpringBootTest` + `@AutoConfigureMockMvc`（**フィルタあり**）                           | 認証・認可（`SecurityConfig`）、フィルタの登録と順序、主要 API の HTTP から DB までの流れ | （未作成）                      |
+| batch 統合                   | `@SpringBatchTest` + Testcontainers                                                       | ジョブを最初から最後まで動かした結果                                                      | （未作成）                      |
 
 ### ルール
 
@@ -75,24 +75,28 @@ backend・batch・frontend のテストを「単体・スライス」「統合�
 
 ブラウザから画面を操作し、利用者が目的を果たせることを確かめる。対象は「壊れると売上や信頼に直結する流れ」に絞り、分岐の網羅はしない。
 
-| 種類 | 本物で動かす範囲 | 確かめること | 例 |
-|------|------------------|--------------|-----|
-| frontend E2E | ブラウザ → frontend（backend は `e2e/mock-api/server.mjs`） | 画面遷移、フォーム送信、ログイン状態による表示の切り替え | `frontend/e2e/*.spec.ts` |
-| システム E2E | ブラウザ → frontend → backend → PostgreSQL・Redis | frontend と backend の API の食い違いを含め、全体がつながって動くこと | （未作成） |
+| 種類         | 本物で動かす範囲                                            | 確かめること                                                          | 例                              |
+| ------------ | ----------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------- |
+| frontend E2E | ブラウザ → frontend（backend は `e2e/mock-api/server.mjs`） | 画面遷移、フォーム送信、ログイン状態による表示の切り替え              | `frontend/e2e/*.spec.ts`        |
+| システム E2E | ブラウザ → frontend → backend → PostgreSQL・Redis           | frontend と backend の API の食い違いを含め、全体がつながって動くこと | `frontend/e2e-system/*.spec.ts` |
 
-| 対象の流れ（初期） |
-|--------------------|
-| 顧客の会員登録とログイン |
-| 商品を探す → カートに入れる → 注文を確定する |
-| 管理者が商品を登録・更新し、顧客の画面に反映される |
-| 管理者のログインと、権限のない画面に入れないこと |
+| 対象の流れ（初期）                                                                | システム E2E のテスト   |
+| --------------------------------------------------------------------------------- | ----------------------- |
+| 顧客のログインとログアウト（ログアウト後はセッションが無効になる）                | `auth.spec.ts`          |
+| 商品を探す → カートに入れる → クーポンを使って注文を確定する → 注文履歴で確認する | `order.spec.ts`         |
+| 管理者が商品を登録・更新し、顧客の画面に反映される                                | `admin-product.spec.ts` |
+| 従業員のログインと、権限のない画面に入れないこと（SALES を含む）                  | `auth.spec.ts`          |
+
+顧客の会員登録は、現時点で画面・API とも無いため対象外。追加されたら最初の流れに加える。
 
 ### ルール
 
 - 夜間ワークフロー（`.github/workflows/e2e-nightly.yml`）で実行する。PR の CI（`ci.yml`）では実行しない。
 - 画面に関わる変更の PR では、マージ前に `e2e-nightly.yml` をそのブランチで手動実行（`workflow_dispatch`）して確かめることを推奨する。
-- システム E2E の実行環境は、CI 上で backend・frontend・PostgreSQL・Redis をコンテナで起動して作る（ステージングなどの共有環境に依存しない）。
-- システム E2E は frontend E2E と同じ Playwright で書き、接続先（`NEXT_PUBLIC_API_BASE_URL`）だけを本物の backend に切り替える。
+- システム E2E の実行環境は CI のランナー上に毎回作る（ステージングなどの共有環境に依存しない）。PostgreSQL・Redis は `frontend/e2e-system/docker-compose.yml` で起動し、backend はビルドした bootJar を、frontend は `next build` したものを起動する（`frontend/playwright.system.config.ts` の `webServer`）。
+- システム E2E のテストデータは `frontend/e2e-system/seed.sql` に置き、実行の最初に全テーブルを空にしてから入れる（`global-setup.ts`）。開発用の `db/seed/R__init_data.sql` には依存しない。
+- ローカルでは `./gradlew :backend:bootJar` のあと、`frontend/` で `npm run test:e2e:system` を実行する（Docker が必要）。
+- システム E2E は frontend E2E と同じ Playwright で書き、接続先（`NEXT_PUBLIC_API_BASE_URL`）だけを本物の backend に切り替える。モック API（`e2e/mock-api/server.mjs`）は backend のレスポンスの形に合わせて保つ。
 - 画面の要素は役割で探す（`getByRole` など）。CSS クラスや見た目の文言の細部に依存しない。
 - 失敗時に調べられるよう、トレース・スクリーンショット・backend のログを成果物として保存する。
 - リトライは1回まで。リトライで通ったテストは不安定なテストとして扱う（7章）。
@@ -101,13 +105,13 @@ backend・batch・frontend のテストを「単体・スライス」「統合�
 
 ## 5. 実行タイミング
 
-| タイミング | 単体・スライス | 統合 | E2E | 失敗したとき |
-|------------|:-:|:-:|:-:|--------------|
-| ローカル（push 前） | ○ | 任意 | 任意 | 直してから push する |
-| PR（`main` 向け） | ○ | ○ | － | **マージ禁止**（必須チェック） |
-| `main` への push（マージ後） | ○ | ○ | － | すぐに修正するか、変更を revert する |
-| 夜間（毎日 03:00 JST、`main`） | － | － | ○ | 翌営業日中に原因を調べ、修正または issue 化する |
-| リリース（`api-*` などのタグ push）前 | － | － | 直近の夜間結果を確認 | 夜間 E2E が失敗している間はリリースしない |
+| タイミング                            | 単体・スライス | 統合 |         E2E          | 失敗したとき                                    |
+| ------------------------------------- | :------------: | :--: | :------------------: | ----------------------------------------------- |
+| ローカル（push 前）                   |       ○        | 任意 |         任意         | 直してから push する                            |
+| PR（`main` 向け）                     |       ○        |  ○   |          －          | **マージ禁止**（必須チェック）                  |
+| `main` への push（マージ後）          |       ○        |  ○   |          －          | すぐに修正するか、変更を revert する            |
+| 夜間（毎日 03:00 JST、`main`）        |       －       |  －  |          ○           | 翌営業日中に原因を調べ、修正または issue 化する |
+| リリース（`api-*` などのタグ push）前 |       －       |  －  | 直近の夜間結果を確認 | 夜間 E2E が失敗している間はリリースしない       |
 
 - PR の CI（単体・スライス + 統合）は **10分以内** を目安にする。超えたら並列化（ジョブ分割・`--parallel`・`maxParallelForks`・Playwright の `--shard`）を検討する。
 - 変更のあったディレクトリのテストだけを動かす（`dorny/paths-filter` による既存の仕組み）。
@@ -136,11 +140,17 @@ backend・batch・frontend のテストを「単体・スライス」「統合�
 
 この方針に対して、まだ揃っていないもの。
 
-| 項目 | 状況 |
-|------|------|
-| backend 統合（HTTP 起点）：認証・認可、フィルタ | テストがない。`@WebMvcTest` は `addFilters = false` のため `SecurityConfig` を通らない |
-| backend 統合（Service 起点）：トランザクション・キャッシュ | `ProductServiceIntegrationTest` は仕組みの見本（`findById` のみ）で、実質的なテストがない |
-| batch 統合 | ジョブ全体を動かすテストがない |
-| システム E2E | テストがない（frontend E2E は `e2e-nightly.yml` で夜間に実行済み） |
-| CI の `services:`（PostgreSQL・Redis） | テストは Testcontainers の接続先を使うため、使われていない可能性がある。要確認 |
-| [backend/docs/08-testing.md](../backend/docs/08-testing.md) | 「`@SpringBootTest` は統合テスト（E2E）に限定する」と書かれており、本方針の区分（統合と E2E は別物）と合っていない。表現を揃える |
+| 項目                                   | 状況                                                                                                                                                                                                                                                                                                                 |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| システム E2E が通らない                | 商品一覧 API（顧客・管理画面とも）はページ形式（`{content, page, ...}`）を返すが、frontend は配列を期待しており、本物の backend では商品一覧が表示されない。モック API も配列を返しているため frontend E2E では見つからなかった。frontend とモック API を直すまで、システム E2E のうち商品一覧を通るテストは失敗する |
+| CI の `services:`（PostgreSQL・Redis） | テストは Testcontainers の接続先を使うため、使われていない可能性がある。要確認                                                                                                                                                                                                                                       |
+
+### 揃えたもの
+
+| 項目                                                                       | テスト                                                                       |
+| -------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| backend 統合（HTTP 起点）：認証・認可、フィルタ                            | `backend/src/test/java/com/example/ecapi/integration/security/`              |
+| backend 統合（Service 起点）：トランザクション・同時実行・キャッシュ・検索 | `backend/src/test/java/com/example/ecapi/integration/{order,cache,product}/` |
+| batch 統合                                                                 | `batch/src/test/java/com/example/ecapi/batch/job/*/*JobIntegrationTest.java` |
+| frontend E2E：注文・クーポン・管理画面の商品管理                           | `frontend/e2e/checkout.spec.ts`、`frontend/e2e/admin-products.spec.ts`       |
+| システム E2E                                                               | `frontend/e2e-system/`（`e2e-nightly.yml` の `system-e2e` ジョブ）           |
