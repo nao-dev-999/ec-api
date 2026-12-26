@@ -95,7 +95,7 @@ public class SecurityConfig {
                                         .requestMatchers("/api/orders/**")
                                         .hasRole(ROLE_CUSTOMER)
                                         .requestMatchers("/api/admin/**")
-                                        .hasAnyRole("ADMIN", "PRODUCT_MANAGER")
+                                        .hasAnyRole("ADMIN", "PRODUCT_MANAGER", "SALES")
                                         .anyRequest()
                                         .denyAll())
                 .exceptionHandling(

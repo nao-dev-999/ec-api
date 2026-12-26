@@ -1,0 +1,92 @@
+# testdata/integration/base.yml
+# backend 統合テスト（com.example.ecapi.integration）の共通データ。
+# パスワードはすべて password（ハッシュは db/seed/R__init_data.sql と同じ）。
+# アプリが連番で作る行と衝突しないよう、ID は大きめの値にしている。
+
+tables:
+  employee:
+    - id: 1001
+      email: "it-admin@example.com"
+      password: "$2a$12$G/dnQti1mJvpiRQTH9SX7eLZf3kWGMQOwyiOIR7.Dp8ZncKTK2lsK"
+      role: "ADMIN"
+      last_name: "管理"
+      first_name: "太郎"
+    - id: 1002
+      email: "it-pm@example.com"
+      password: "$2a$12$G/dnQti1mJvpiRQTH9SX7eLZf3kWGMQOwyiOIR7.Dp8ZncKTK2lsK"
+      role: "PRODUCT_MANAGER"
+      last_name: "商品"
+      first_name: "花子"
+    - id: 1003
+      email: "it-sales@example.com"
+      password: "$2a$12$G/dnQti1mJvpiRQTH9SX7eLZf3kWGMQOwyiOIR7.Dp8ZncKTK2lsK"
+      role: "SALES"
+      last_name: "営業"
+      first_name: "次郎"
+
+  customer:
+    - id: 2001
+      email: "it-customer@example.com"
+      password: "$2a$12$G/dnQti1mJvpiRQTH9SX7eLZf3kWGMQOwyiOIR7.Dp8ZncKTK2lsK"
+      last_name: "顧客"
+      first_name: "一郎"
+    - id: 2002
+      email: "it-customer2@example.com"
+      password: "$2a$12$G/dnQti1mJvpiRQTH9SX7eLZf3kWGMQOwyiOIR7.Dp8ZncKTK2lsK"
+      last_name: "顧客"
+      first_name: "二郎"
+
+  product:
+    - id: 3001
+      name: "ワイヤレスマウス"
+      description: "静音クリックのBluetoothマウス"
+      price: 3000
+      stock: 5
+    - id: 3002
+      name: "メカニカルキーボード"
+      description: "青軸のフルサイズキーボード"
+      price: 12000
+      stock: 1
+    - id: 3003
+      name: "USBマウスパッド"
+      description: "販売終了品"
+      price: 800
+      stock: 10
+      is_deleted: true
+
+  shipping_address:
+    - id: 4001
+      customer_id: 2001
+      recipient_name: "顧客 一郎"
+      postal_code: "100-0001"
+      prefecture: "東京都"
+      city: "千代田区"
+      address_line1: "1-1-1"
+      phone_number: "090-0000-0001"
+      is_default: true
+    - id: 4002
+      customer_id: 2002
+      recipient_name: "顧客 二郎"
+      postal_code: "530-0001"
+      prefecture: "大阪府"
+      city: "大阪市北区"
+      address_line1: "2-2-2"
+      phone_number: "090-0000-0002"
+      is_default: true
+
+  coupon:
+    - id: 5001
+      code: "IT-500OFF"
+      discount_amount: 500
+      usage_limit: 100
+      usage_count: 0
+      active: true
+    - id: 5002
+      code: "IT-INACTIVE"
+      discount_amount: 500
+      usage_count: 0
+      active: false
+
+  category:
+    - id: 6001
+      name: "周辺機器"
