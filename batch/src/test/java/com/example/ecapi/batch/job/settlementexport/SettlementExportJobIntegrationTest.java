@@ -26,7 +26,7 @@ class SettlementExportJobIntegrationTest extends BatchJobIntegrationTestSupport 
     private Job settlementExportJob;
 
     @Test
-    @DisplayName("対象日に確定した決済だけを精算明細CSVに出力し、明細の完了フラグを置く")
+    @DisplayName("対象日（00:00 を含み翌日 00:00 を含まない）に確定した決済だけを精算明細CSVに出力し、明細の完了フラグを置く")
     void exportsCapturedPaymentsOfTargetDate() throws Exception {
         long customer = insertCustomer("settlement-it@example.com");
         long inRange1 = insertOrder(customer, "ORD-1", 3000);
@@ -34,8 +34,8 @@ class SettlementExportJobIntegrationTest extends BatchJobIntegrationTestSupport 
         long inRange2 = insertOrder(customer, "ORD-2", 10000);
         insertPayment(inRange2, "CAPTURED", 10000, at(TARGET_DATE, 23));
         long nextDay = insertOrder(customer, "ORD-3", 5000);
-        // 翌日 00:00:00 ちょうどは BETWEEN（両端を含む）のため前日分にも入ってしまう（既知の不具合）。ここでは翌日 01:00 を使う
-        insertPayment(nextDay, "CAPTURED", 5000, at(TARGET_DATE.plusDays(1), 1));
+        // 対象期間は [対象日 00:00, 翌日 00:00) の半開区間。翌日 00:00:00 ちょうどは翌日分なので出力しない
+        insertPayment(nextDay, "CAPTURED", 5000, at(TARGET_DATE.plusDays(1), 0));
         long refunded = insertOrder(customer, "ORD-4", 5000);
         insertPayment(refunded, "REFUNDED", 5000, at(TARGET_DATE, 12));
 

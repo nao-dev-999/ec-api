@@ -29,7 +29,7 @@ public class OrderAggregationPartitioner implements Partitioner {
             FROM customer_order_detail d
             JOIN payment p ON p.customer_order_id = d.customer_order_id
             WHERE p.status = :status
-              AND p.captured_at BETWEEN :from AND :to
+              AND p.captured_at >= :from AND p.captured_at < :to
             """;
 
     private final NamedParameterJdbcTemplate jdbcTemplate;

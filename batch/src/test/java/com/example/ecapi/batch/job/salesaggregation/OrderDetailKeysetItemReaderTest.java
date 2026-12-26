@@ -168,8 +168,8 @@ class OrderDetailKeysetItemReaderTest {
     }
 
     @Test
-    @DisplayName("captured_atが対象日時範囲外の注文明細は除外され、範囲内（境界値含む）のみ対象になること")
-    void shouldFilterByCapturedAtDateRangeInclusiveOfBoundaries() throws Exception {
+    @DisplayName("captured_atは半開区間[from, to)で絞り込み、fromちょうどは含みtoちょうどは含まない（翌日分との二重計上を防ぐ）")
+    void shouldFilterByCapturedAtHalfOpenRange() throws Exception {
         Instant from = Instant.parse("2026-07-25T15:00:00Z");
         Instant to = Instant.parse("2026-07-26T15:00:00Z");
         Customer customer = persistCustomer();
@@ -188,7 +188,7 @@ class OrderDetailKeysetItemReaderTest {
         persistPayment(atFromBoundaryOrder, PaymentStatus.CAPTURED, from);
 
         CustomerOrder atToBoundaryOrder = persistOrder(customer, OrderPaymentStatus.CAPTURED);
-        CustomerOrderDetail atToBoundaryDetail = persistOrderDetail(atToBoundaryOrder, product);
+        persistOrderDetail(atToBoundaryOrder, product);
         persistPayment(atToBoundaryOrder, PaymentStatus.CAPTURED, to);
 
         commitFixtures();
@@ -197,7 +197,6 @@ class OrderDetailKeysetItemReaderTest {
 
         assertThat(result)
                 .extracting(OrderDetailProjection::id)
-                .containsExactlyInAnyOrder(
-                        atFromBoundaryDetail.getId(), atToBoundaryDetail.getId());
+                .containsExactly(atFromBoundaryDetail.getId());
     }
 }

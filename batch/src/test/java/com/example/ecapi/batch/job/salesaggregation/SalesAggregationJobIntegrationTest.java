@@ -26,7 +26,7 @@ class SalesAggregationJobIntegrationTest extends BatchJobIntegrationTestSupport 
     private Job salesAggregationJob;
 
     @Test
-    @DisplayName("対象日に決済確定（CAPTURED）した注文だけを商品別に集計し、ステージングは片付ける")
+    @DisplayName("対象日（00:00 を含み翌日 00:00 を含まない）に決済確定（CAPTURED）した注文だけを商品別に集計し、ステージングは片付ける")
     void aggregatesCapturedOrdersOfTargetDateByProduct() throws Exception {
         long customer = insertCustomer("sales-it@example.com");
         long mouse = insertProduct("マウス", 1000);
@@ -39,12 +39,16 @@ class SalesAggregationJobIntegrationTest extends BatchJobIntegrationTestSupport 
 
         long order2 = insertOrder(customer, "ORD-2", 1000);
         insertOrderDetail(order2, mouse, 1, 1000);
-        insertPayment(order2, "CAPTURED", 1000, at(TARGET_DATE, 23));
+        // 対象期間は [対象日 00:00, 翌日 00:00) の半開区間。対象日 00:00:00 ちょうどは含む
+        insertPayment(order2, "CAPTURED", 1000, at(TARGET_DATE, 0));
 
-        // 集計対象外: 前日に確定した注文 / 対象日だが返金済みの注文
+        // 集計対象外: 前日に確定した注文 / 翌日 00:00:00 ちょうどに確定した注文 / 対象日だが返金済みの注文
         long previousDay = insertOrder(customer, "ORD-3", 1000);
         insertOrderDetail(previousDay, mouse, 1, 1000);
         insertPayment(previousDay, "CAPTURED", 1000, at(TARGET_DATE.minusDays(1), 23));
+        long nextDay = insertOrder(customer, "ORD-5", 1000);
+        insertOrderDetail(nextDay, mouse, 1, 1000);
+        insertPayment(nextDay, "CAPTURED", 1000, at(TARGET_DATE.plusDays(1), 0));
         long refunded = insertOrder(customer, "ORD-4", 500);
         insertOrderDetail(refunded, keyboard, 1, 500);
         insertPayment(refunded, "REFUNDED", 500, at(TARGET_DATE, 12));
