@@ -140,17 +140,16 @@ backend・batch・frontend のテストを「単体・スライス」「統合�
 
 この方針に対して、まだ揃っていないもの。
 
-| 項目                                   | 状況                                                                                                                                                                                                                                                                                                                 |
-| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| システム E2E が通らない                | 商品一覧 API（顧客・管理画面とも）はページ形式（`{content, page, ...}`）を返すが、frontend は配列を期待しており、本物の backend では商品一覧が表示されない。モック API も配列を返しているため frontend E2E では見つからなかった。frontend とモック API を直すまで、システム E2E のうち商品一覧を通るテストは失敗する |
-| CI の `services:`（PostgreSQL・Redis） | テストは Testcontainers の接続先を使うため、使われていない可能性がある。要確認                                                                                                                                                                                                                                       |
+| 項目                                   | 状況                                                                           |
+| -------------------------------------- | ------------------------------------------------------------------------------ |
+| CI の `services:`（PostgreSQL・Redis） | テストは Testcontainers の接続先を使うため、使われていない可能性がある。要確認 |
 
 ### 揃えたもの
 
-| 項目                                                                       | テスト                                                                       |
-| -------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| backend 統合（HTTP 起点）：認証・認可、フィルタ                            | `backend/src/test/java/com/example/ecapi/integration/security/`              |
-| backend 統合（Service 起点）：トランザクション・同時実行・キャッシュ・検索 | `backend/src/test/java/com/example/ecapi/integration/{order,cache,product}/` |
-| batch 統合                                                                 | `batch/src/test/java/com/example/ecapi/batch/job/*/*JobIntegrationTest.java` |
-| frontend E2E：注文・クーポン・管理画面の商品管理                           | `frontend/e2e/checkout.spec.ts`、`frontend/e2e/admin-products.spec.ts`       |
-| システム E2E                                                               | `frontend/e2e-system/`（`e2e-nightly.yml` の `system-e2e` ジョブ）           |
+| 項目                                                                       | テスト                                                                                                                                                                         |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| backend 統合（HTTP 起点）：認証・認可、フィルタ                            | `backend/src/test/java/com/example/ecapi/integration/security/`                                                                                                                |
+| backend 統合（Service 起点）：トランザクション・同時実行・キャッシュ・検索 | `backend/src/test/java/com/example/ecapi/integration/{order,cache,product}/`                                                                                                   |
+| batch 統合                                                                 | `batch/src/test/java/com/example/ecapi/batch/job/*/*JobIntegrationTest.java`                                                                                                   |
+| frontend E2E：注文・クーポン・管理画面の商品管理                           | `frontend/e2e/checkout.spec.ts`、`frontend/e2e/admin-products.spec.ts`                                                                                                         |
+| システム E2E                                                               | `frontend/e2e-system/`（`e2e-nightly.yml` の `system-e2e` ジョブ）。最初の実行で、商品一覧 API のレスポンス形式（ページ）と frontend（配列を期待）の食い違いを見つけて修正した |

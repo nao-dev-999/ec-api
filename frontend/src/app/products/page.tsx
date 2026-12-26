@@ -8,8 +8,23 @@ export const metadata: Metadata = {
   title: "商品一覧",
 };
 
-export default async function ProductsPage() {
-  const products = await getProducts();
+const PAGE_SIZE = 20;
+
+function parsePage(value: string | undefined): number {
+  const n = Number(value);
+  return Number.isInteger(n) && n >= 1 ? n : 1;
+}
+
+export default async function ProductsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
+  // URL の page は 1 始まり、API の page は 0 始まり
+  const page = parsePage((await searchParams).page);
+  const result = await getProducts({ page: page - 1, size: PAGE_SIZE });
+  const products = result.content;
+  const totalPages = Math.max(1, result.totalPages);
 
   return (
     <main>
@@ -49,6 +64,33 @@ export default async function ProductsPage() {
           </li>
         ))}
       </ul>
+      {products.length === 0 && <p>商品がありません</p>}
+      {totalPages > 1 && (
+        <nav
+          aria-label="ページ送り"
+          style={{
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            gap: 16,
+            marginTop: 20,
+          }}
+        >
+          {page > 1 ? (
+            <Link href={`/products?page=${page - 1}`}>前へ</Link>
+          ) : (
+            <span aria-disabled="true">前へ</span>
+          )}
+          <span>
+            {page} / {totalPages}
+          </span>
+          {page < totalPages ? (
+            <Link href={`/products?page=${page + 1}`}>次へ</Link>
+          ) : (
+            <span aria-disabled="true">次へ</span>
+          )}
+        </nav>
+      )}
     </main>
   );
 }

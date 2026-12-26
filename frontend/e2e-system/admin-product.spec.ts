@@ -28,10 +28,8 @@ test("管理者が登録・更新した商品が顧客の画面に反映され�
   await page.getByRole("button", { name: "更新" }).click();
   await expect(page.getByText("商品を更新しました")).toBeVisible();
 
-  // 更新時の @CacheEvict は Redis で非同期に実行されるため、反映を少し待つ
-  await expect(async () => {
-    await customer.reload();
-    await expect(customer.getByText("¥8800")).toBeVisible({ timeout: 1_000 });
-  }).toPass({ timeout: 15_000 });
+  // 更新時の @CacheEvict は同期で効く（CacheConfig の immediateWrites）ので、再読み込みすればすぐ新しい価格になる
+  await customer.reload();
+  await expect(customer.getByText("¥8800")).toBeVisible();
   await customer.close();
 });

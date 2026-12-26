@@ -1,5 +1,6 @@
 import { apiFetch } from "./client";
 import type { components } from "./schema.d.ts";
+import type { Page } from "./page";
 
 /**
  * NOTE: imageUrl はバックエンドに追加済みだが、schema.d.ts はまだ再生成前のため
@@ -18,8 +19,30 @@ export type UpdateProductRequest =
     imageUrl?: string | null;
   };
 
-export function getAdminProducts(): Promise<AdminProduct[]> {
-  return apiFetch<AdminProduct[]>("/api/admin/products");
+/** バックエンドが1ページに返す最大件数（AdminProductController の MAX_PAGE_SIZE） */
+const ADMIN_PRODUCTS_PAGE_SIZE = 100;
+
+export function getAdminProductsPage(
+  page = 0,
+  size = ADMIN_PRODUCTS_PAGE_SIZE,
+): Promise<Page<AdminProduct>> {
+  return apiFetch<Page<AdminProduct>>(
+    `/api/admin/products?page=${page}&size=${size}`,
+  );
+}
+
+/**
+ * 全商品を取得する。API はページ形式なので、最後のページまで順に取得してつなげる。
+ * 管理画面の商品一覧は検索・並び替えを画面側で行うため、全件が必要。
+ */
+export async function getAdminProducts(): Promise<AdminProduct[]> {
+  const first = await getAdminProductsPage(0);
+  const rest = await Promise.all(
+    Array.from({ length: Math.max(0, first.totalPages - 1) }, (_, i) =>
+      getAdminProductsPage(i + 1),
+    ),
+  );
+  return [first, ...rest].flatMap((p) => p.content);
 }
 
 export function getAdminProduct(id: number): Promise<AdminProduct> {

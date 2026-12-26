@@ -107,6 +107,22 @@ const notFound = (res) =>
 
 const now = () => new Date().toISOString();
 
+// バックエンドの PageResponse と同じ形（商品一覧 API は配列ではなくこの形で返す）
+function pageOf(list, url) {
+  const page = Math.max(0, Number(url.searchParams.get("page") ?? 0));
+  const size = Math.min(
+    100,
+    Math.max(1, Number(url.searchParams.get("size") ?? 20)),
+  );
+  return {
+    content: list.slice(page * size, (page + 1) * size),
+    page,
+    size,
+    totalElements: list.length,
+    totalPages: Math.ceil(list.length / size),
+  };
+}
+
 function adminProductResponse(product) {
   return {
     ...product,
@@ -248,7 +264,7 @@ async function handle(req, res) {
 
   // --- 商品(未ログインでも閲覧可) ---
   if (method === "GET" && path === "/api/customer/products") {
-    return send(res, 200, products);
+    return send(res, 200, pageOf(products, url));
   }
   let m = path.match(/^\/api\/customer\/products\/(\d+)$/);
   if (method === "GET" && m) {
@@ -282,7 +298,7 @@ async function handle(req, res) {
       return send(res, 200, []);
     }
     if (method === "GET" && path === "/api/admin/products") {
-      return send(res, 200, products.map(adminProductResponse));
+      return send(res, 200, pageOf(products.map(adminProductResponse), url));
     }
     if (method === "POST" && path === "/api/admin/products") {
       const body = await readJson(req);
@@ -343,16 +359,7 @@ async function handle(req, res) {
       return body ? send(res, status, body) : notFound(res);
     }
     if (method === "GET" && path === "/api/orders") {
-      const page = Number(url.searchParams.get("page") ?? 0);
-      const size = Number(url.searchParams.get("size") ?? 20);
-      const sorted = [...orders].reverse();
-      return send(res, 200, {
-        content: sorted.slice(page * size, (page + 1) * size),
-        page,
-        size,
-        totalElements: sorted.length,
-        totalPages: Math.ceil(sorted.length / size),
-      });
+      return send(res, 200, pageOf([...orders].reverse(), url));
     }
     m = path.match(/^\/api\/orders\/(\d+)$/);
     if (method === "GET" && m) {

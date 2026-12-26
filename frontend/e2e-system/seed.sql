@@ -14,6 +14,11 @@ INSERT INTO product (id, name, description, price, stock) VALUES
   (1, 'E2Eワイヤレスイヤホン', 'ノイズキャンセリング対応', 12800, 10),
   (2, 'E2Eスマートウォッチ', '心拍数・睡眠を計測', 24800, 3);
 
+-- 商品一覧のページ送り（1ページ20件、名前順）を確かめるための補充分。名前順で上の2件より後ろに並ぶ
+INSERT INTO product (id, name, description, price, stock)
+SELECT 10 + n, format('ZZ補充商品%s', lpad(n::text, 2, '0')), 'ページ送り確認用', 1000, 5
+FROM generate_series(1, 20) AS n;
+
 INSERT INTO coupon (id, code, discount_amount, usage_limit, usage_count, active) VALUES
   (1, 'E2E-500OFF', 500, 100, 0, true);
 
