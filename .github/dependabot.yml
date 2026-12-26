@@ -37,8 +37,18 @@ updates:
     directory: "/backend"
     schedule:
       interval: "weekly"
+    ignore:
+      # JDK のメジャーは build.gradle.kts の toolchain（languageVersion）・CI の setup-java と揃えて上げる。
+      # イメージだけ上げると、イメージ内に toolchain の JDK が無くて bootJar のビルドが失敗する（#107）
+      - dependency-name: "amazoncorretto/amazoncorretto"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "docker"
     directory: "/batch"
     schedule:
       interval: "weekly"
+    ignore:
+      # JDK のメジャーは build.gradle.kts の toolchain（languageVersion）・CI の setup-java と揃えて上げる。
+      # イメージだけ上げると、イメージ内に toolchain の JDK が無くて bootJar のビルドが失敗する（#107）
+      - dependency-name: "amazoncorretto/amazoncorretto"
+        update-types: ["version-update:semver-major"]
