@@ -10,6 +10,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.cache.RedisCacheConfiguration;
 import org.springframework.data.redis.cache.RedisCacheManager;
+import org.springframework.data.redis.cache.RedisCacheWriter;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.serializer.GenericJacksonJsonRedisSerializer;
 import org.springframework.data.redis.serializer.JacksonJsonRedisSerializer;
@@ -62,7 +63,13 @@ public class CacheConfig {
                 mapper.getTypeFactory().constructCollectionType(List.class, CategoryResult.class);
         JavaType productType = mapper.getTypeFactory().constructType(ProductResult.class);
 
-        return RedisCacheManager.builder(connectionFactory)
+        // Lettuce を使う場合、既定の RedisCacheWriter は書き込み・削除を非同期に実行する。
+        // @CacheEvict(allEntries = true)（RedisCache#clear）が数秒遅れて効き、更新直後の読み取りで
+        // 古い一覧を返してしまうため、immediateWrites() でメソッドの戻りまでに Redis へ反映させる。
+        RedisCacheWriter cacheWriter =
+                RedisCacheWriter.create(connectionFactory, writer -> writer.immediateWrites());
+
+        return RedisCacheManager.builder(cacheWriter)
                 .cacheDefaults(baseConfig.entryTtl(Duration.ofMinutes(10)))
                 .withInitialCacheConfigurations(
                         Map.of(

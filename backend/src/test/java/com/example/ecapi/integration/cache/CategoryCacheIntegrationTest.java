@@ -1,14 +1,12 @@
 package com.example.ecapi.integration.cache;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.awaitility.Awaitility.await;
 
 import com.example.ecapi.service.category.CategoryService;
 import com.example.ecapi.service.category.dto.CategoryResult;
 import com.example.ecapi.service.category.dto.CreateCategory;
 import com.example.ecapi.support.IntegrationTest;
 import com.example.ecapi.testsupport.data.TestData;
-import java.time.Duration;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,14 +18,12 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * CategoryService の {@code @Cacheable("categories")} と {@code @CacheEvict(allEntries = true)}
  * を確かめる。
  *
- * <p>{@code allEntries = true} は RedisCache の {@code clear()} になり、Lettuce 使用時は非同期に実行される。 そのため
- * create の直後はまだ古い一覧が返ることがあり、ここでは消えるのを待ってから確かめる。
+ * <p>create の直後（待たずに）新しい一覧が返ることを確かめる。RedisCacheWriter が非同期のままだと {@code allEntries =
+ * true}（RedisCache#clear）が遅れて効き、このテストは失敗する（CacheConfig の immediateWrites）。
  */
 @IntegrationTest
 @DisplayName("キャッシュ: カテゴリ")
 class CategoryCacheIntegrationTest {
-
-    private static final Duration TIMEOUT = Duration.ofSeconds(5);
 
     @Autowired private CategoryService categoryService;
     @Autowired private CacheManager cacheManager;
@@ -40,7 +36,7 @@ class CategoryCacheIntegrationTest {
         assertThat(categoryService.findAll())
                 .extracting(CategoryResult::name)
                 .containsExactly("周辺機器");
-        await().atMost(TIMEOUT).until(() -> categoriesCacheEntry() != null);
+        assertThat(categoriesCacheEntry()).isNotNull();
 
         // キャッシュを通らない DB への直接追加は、キャッシュが消えるまで見えない
         jdbc.update("INSERT INTO category (id, name) VALUES (6002, 'DB直接追加')");
@@ -50,7 +46,7 @@ class CategoryCacheIntegrationTest {
 
         categoryService.create(new CreateCategory("ノートPC"));
 
-        await().atMost(TIMEOUT).until(() -> categoriesCacheEntry() == null);
+        assertThat(categoriesCacheEntry()).isNull();
         assertThat(categoryService.findAll())
                 .extracting(CategoryResult::name)
                 .containsExactlyInAnyOrder("周辺機器", "DB直接追加", "ノートPC");

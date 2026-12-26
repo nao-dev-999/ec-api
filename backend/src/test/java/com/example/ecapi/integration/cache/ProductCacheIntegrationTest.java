@@ -2,14 +2,12 @@ package com.example.ecapi.integration.cache;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.awaitility.Awaitility.await;
 
 import com.example.ecapi.exception.ProductNotFoundException;
 import com.example.ecapi.service.product.ProductService;
 import com.example.ecapi.service.product.dto.UpdateProduct;
 import com.example.ecapi.support.IntegrationTest;
 import com.example.ecapi.testsupport.data.TestData;
-import java.time.Duration;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,14 +20,13 @@ import org.springframework.jdbc.core.JdbcTemplate;
  *
  * <p>Service を Mockito で {@code new} する単体テストではプロキシが無いため、キャッシュは動かない。
  *
- * <p>Lettuce を使う RedisCacheWriter は既定で書き込み・削除を非同期に行うため、キャッシュの状態は {@code await()} で待ってから確かめる。
+ * <p>キャッシュへの書き込み・削除は待たずに確かめる（CacheConfig の immediateWrites で、メソッドの戻りまでに Redis へ反映される）。
  */
 @IntegrationTest
 @DisplayName("キャッシュ: 商品")
 class ProductCacheIntegrationTest {
 
     private static final long MOUSE = 3001;
-    private static final Duration TIMEOUT = Duration.ofSeconds(5);
 
     @Autowired private ProductService productService;
     @Autowired private CacheManager cacheManager;
@@ -40,7 +37,7 @@ class ProductCacheIntegrationTest {
     @TestData("testdata/integration/base.yml")
     void findById_isCached() {
         assertThat(productService.findById(MOUSE).name()).isEqualTo("ワイヤレスマウス");
-        await().atMost(TIMEOUT).until(() -> productsCache().get(MOUSE) != null);
+        assertThat(productsCache().get(MOUSE)).isNotNull();
 
         jdbc.update("UPDATE product SET name = '直接書き換え' WHERE id = ?", MOUSE);
 
@@ -52,12 +49,12 @@ class ProductCacheIntegrationTest {
     @TestData("testdata/integration/base.yml")
     void update_evictsCache() {
         var cached = productService.findById(MOUSE);
-        await().atMost(TIMEOUT).until(() -> productsCache().get(MOUSE) != null);
+        assertThat(productsCache().get(MOUSE)).isNotNull();
 
         productService.update(
                 new UpdateProduct(MOUSE, "静音マウス", null, null, null, null, cached.version()));
 
-        await().atMost(TIMEOUT).until(() -> productsCache().get(MOUSE) == null);
+        assertThat(productsCache().get(MOUSE)).isNull();
         assertThat(productService.findById(MOUSE).name()).isEqualTo("静音マウス");
     }
 
@@ -66,11 +63,11 @@ class ProductCacheIntegrationTest {
     @TestData("testdata/integration/base.yml")
     void delete_evictsCache() {
         productService.findById(MOUSE);
-        await().atMost(TIMEOUT).until(() -> productsCache().get(MOUSE) != null);
+        assertThat(productsCache().get(MOUSE)).isNotNull();
 
         productService.delete(MOUSE);
 
-        await().atMost(TIMEOUT).until(() -> productsCache().get(MOUSE) == null);
+        assertThat(productsCache().get(MOUSE)).isNull();
         assertThatThrownBy(() -> productService.findById(MOUSE))
                 .isInstanceOf(ProductNotFoundException.class);
     }
