@@ -294,13 +294,13 @@ public class MaintenanceFilter extends OncePerRequestFilter {
 public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
 
     // ✅ メンテナンスモードは全フィルターより最優先（他の処理コストをかけずに遮断する）
-    http.addFilterBefore(new MaintenanceFilter(redisTemplate), RateLimitingFilter.class);
-    // ✅ レート制限は認証フィルターより前（認証コストをかける前に弾く）
-    http.addFilterBefore(new RateLimitingFilter(), RequestTracingFilter.class);
-    // ✅ MDC 確立を最優先にするため SecurityContextHolderFilter より前に置く
-    http.addFilterBefore(new RequestTracingFilter(), SecurityContextHolderFilter.class);
-    // ✅ ロギングはトレーシングの後（requestId が MDC にセットされた状態でログを出す）
-    http.addFilterAfter(new RequestLoggingFilter(), RequestTracingFilter.class);
+    http.addFilterBefore(new MaintenanceFilter(redisTemplate), SecurityContextHolderFilter.class);
+    // ✅ トレーシングは SecurityContextHolderFilter の後（セッションから認証情報が読み込まれた状態で userId を MDC に入れる）
+    http.addFilterAfter(new RequestTracingFilter(), SecurityContextHolderFilter.class);
+    // ✅ レート制限はトレーシングの後・認可より前（ログイン済みならユーザー単位、未ログインなら IP 単位で数える）
+    http.addFilterAfter(new RateLimitingFilter(), RequestTracingFilter.class);
+    // ✅ ロギングはレート制限の後（requestId・userId が MDC にセットされた状態でログを出す）
+    http.addFilterAfter(new RequestLoggingFilter(), RateLimitingFilter.class);
 
     // ... 既存の設定
     return http.build();
@@ -316,16 +316,19 @@ public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
 MaintenanceFilter         ← メンテナンス中なら 503 を返してここで終了
     │
     ▼
-RateLimitingFilter        ← 超過なら 429 を返してここで終了
+SecurityContextHolderFilter ← セッション（Redis）から認証情報を読み込む
     │
     ▼
 RequestTracingFilter      ← MDC 確立（requestId / userId）
     │
     ▼
-Spring Security Filters   ← 認証・認可（401 / 403）
+RateLimitingFilter        ← 超過なら 429 を返してここで終了（ログイン済みはユーザー単位、未ログインは IP 単位）
     │
     ▼
-RequestLoggingFilter      ← ログ出力（認証後のユーザ情報も含めて記録）
+RequestLoggingFilter      ← ログ出力（requestId・userId 付き）
+    │
+    ▼
+Spring Security Filters   ← 認可（401 / 403）
     │
     ▼
 DispatcherServlet → Controller → Service
@@ -358,3 +361,7 @@ public FilterRegistrationBean<SomeFilter> someFilterRegistration() {
     return registration;
 }
 ```
+
+> **注意: `SecurityContextHolderFilter` より前に置かない。** 前に置くと、その時点ではまだセッションから
+> `SecurityContext` が読み込まれていないため、ログイン済みのリクエストも未認証に見える
+> （MDC の `userId` が入らず、レート制限も常に IP 単位になる）。以前の実装はこの状態だった。

@@ -8,6 +8,7 @@ import com.example.ecapi.helper.MessageHelper;
 import com.example.ecapi.service.auth.CustomerUserDetailsService;
 import com.example.ecapi.service.auth.UserDetailsServiceImpl;
 import io.github.bucket4j.distributed.proxy.ProxyManager;
+import jakarta.servlet.Filter;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -103,16 +104,22 @@ public class SecurityConfig {
                                 ex.authenticationEntryPoint(errorResponseWriter)
                                         .accessDeniedHandler(errorResponseWriter));
 
-        http.addFilterBefore(new RequestTracingFilter(), SecurityContextHolderFilter.class);
-        // ✅ レート制限は認証フィルターより前（認証コストをかける前に弾く）
-        // RequestTracingFilter.class を参照するため、上のaddFilterBeforeより後で呼ぶ必要がある
-        // （Spring Securityのフィルター順序解決は、参照先クラスが先に登録済みであることを要求する）
+        // 3つとも SecurityContextHolderFilter の後に置く。前に置くと SecurityContext がまだセッションから
+        // 読み込まれておらず、ログイン済みでも未認証に見える（MDC の userId が入らず、レート制限も常に IP 単位になる）。
+        // 認可（AuthorizationFilter）よりは前なので、401/403 の応答にも X-Request-Id は付く。
+        //   SecurityContextHolderFilter → RequestTracingFilter → RateLimitingFilter →
+        // RequestLoggingFilter
+        // （Spring Security のフィルター順序解決は参照先クラスが登録済みであることを要求するため、この順で登録する）
+        http.addFilterAfter(new RequestTracingFilter(), SecurityContextHolderFilter.class);
+        Class<? extends Filter> loggingAfter = RequestTracingFilter.class;
         if (rateLimitingEnabled) {
-            http.addFilterBefore(
+            // レート制限はログイン処理（AuthenticationManager の照合）・Controller より前で弾く
+            http.addFilterAfter(
                     new RateLimitingFilter(rateLimitProxyManager, errorResponseWriter),
                     RequestTracingFilter.class);
+            loggingAfter = RateLimitingFilter.class;
         }
-        http.addFilterAfter(new RequestLoggingFilter(), RequestTracingFilter.class);
+        http.addFilterAfter(new RequestLoggingFilter(), loggingAfter);
 
         return http.build();
     }

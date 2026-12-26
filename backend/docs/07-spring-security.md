@@ -54,8 +54,9 @@ requestMatchers("/api/admin/**") の戻り値がこの AuthorizedUrl オブジ�
    - `accessDeniedHandler`: 認可エラー時（403 Forbidden）に `ErrorResponse` 形式（`code: FORBIDDEN`）の JSON を返却
    - どちらも `FilterErrorResponseWriter` が担当する（詳細は [6.4 フィルター層のエラー](06-exception-handling.md#64-フィルター層のエラー401--403--429)）
 6. **カスタムフィルタ追加**（`addFilterBefore` / `addFilterAfter` によるチェーン内の前後挿入）
-   - `RequestTracingFilter` を `SecurityContextHolderFilter` の前に挿入
-   - `RequestLoggingFilter` を `RequestTracingFilter` の後に挿入
+   - `RequestTracingFilter` を `SecurityContextHolderFilter` の後に挿入（セッションから読み込んだ認証情報で MDC の `userId` を入れるため）
+   - `RateLimitingFilter` を `RequestTracingFilter` の後に挿入（ログイン済みはユーザー単位、未ログインは IP 単位で制限）
+   - `RequestLoggingFilter` をその後に挿入
 
 補足:
 - クラスレベルの `@EnableMethodSecurity` により、`@PreAuthorize` 等のメソッドレベル認可も併用可能。
