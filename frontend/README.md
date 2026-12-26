@@ -69,6 +69,7 @@ npm run test:e2e
 - モック API の状態はテストごとに `POST /__reset` で初期化されます(`e2e/fixtures.ts`)。状態を共有するため直列実行です。
 - テスト用アカウント: 顧客 `customer@example.com` / `password`、管理者 `admin@example.com` / `password`。
 - 新しい画面をテストするときは、その画面が呼ぶ API を `e2e/mock-api/server.mjs` に追加してください。
+- CI では PR ごとには実行せず、毎日 03:00 JST に `.github/workflows/e2e-nightly.yml` で実行します。ブランチで確かめたいときは Actions 画面から手動実行(Run workflow)できます。
 
 | ファイル                     | 内容                                                      |
 | ---------------------------- | --------------------------------------------------------- |

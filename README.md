@@ -81,6 +81,7 @@ npm run generate:api-types
 ## CI/CD
 
 - GitHub Actions(`.github/workflows/ci.yml`): push 時に Spotless チェック・テスト・frontend の lint/test/build・各 Dockerfile のビルド検証を実行
+- GitHub Actions(`.github/workflows/e2e-nightly.yml`): 毎日 03:00 JST に frontend の E2E テスト(Playwright)を実行
 - テストの区分(単体・スライス / 統合 / E2E)と実行タイミングの方針 → [docs/ci-test-policy.md](docs/ci-test-policy.md)
 - CodePipeline(backend): GitHub(タグ `api-${env}-vX.Y.Z` push)→ CodeBuild(Docker build → ECR push)→ ECS Run Task(Flyway でマイグレーション)→ ECS Fargate デプロイ
 - CodePipeline(batch): GitHub(タグ `batch-${env}-vX.Y.Z` push)→ CodeBuild(Docker build → ECR push → バッチタスク定義の新リビジョン登録)
