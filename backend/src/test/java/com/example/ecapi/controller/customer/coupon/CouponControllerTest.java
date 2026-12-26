@@ -79,5 +79,15 @@ class CouponControllerTest {
                                     .param("subtotal", "1000"))
                     .andExpect(status().isConflict());
         }
+
+        @Test
+        @WithMockLoginUser
+        @DisplayName("subtotal が無い場合、500 ではなく 400（VALIDATION_ERROR）を返すこと")
+        void shouldReturnBadRequestWhenSubtotalMissing() throws Exception {
+            mockMvc.perform(get("/api/customer/coupons/{code}/preview", "SAVE500"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                    .andExpect(jsonPath("$.details.subtotal").exists());
+        }
     }
 }

@@ -61,7 +61,7 @@ class ProductServiceTest {
 
 - Controller テストは `@WebMvcTest`（Spring MVC層のみ起動）
 - Service テストは `@ExtendWith(MockitoExtension.class)`（Spring context 不要）
-- `@SpringBootTest` は統合テスト（E2E）に限定する
+- `@SpringBootTest` は統合テスト（`@IntegrationTest`、`com.example.ecapi.integration` 配下）に限定する。E2E とは別物（[docs/ci-test-policy.md](../../docs/ci-test-policy.md) を参照）
 - テストメソッド名: `{メソッド名}_{条件}_{期待結果}` （例: `getProduct_whenNotFound_shouldThrow`）
 
 ---

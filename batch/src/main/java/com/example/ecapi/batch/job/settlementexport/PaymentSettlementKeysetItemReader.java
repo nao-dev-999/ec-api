@@ -32,7 +32,7 @@ public class PaymentSettlementKeysetItemReader
                 p.id, p.customerOrder.id, p.transactionId, p.capturedAt, p.amount, p.fee, p.netAmount)
             FROM Payment p
             WHERE p.status = :status
-              AND p.capturedAt BETWEEN :from AND :to
+              AND p.capturedAt >= :from AND p.capturedAt < :to
               AND p.id > :lastId
             ORDER BY p.id
             """;

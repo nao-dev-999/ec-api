@@ -11,6 +11,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
@@ -107,6 +108,21 @@ public class GlobalExceptionHandler {
         log.warn("MethodArgumentTypeMismatchException: {}", ex.getMessage());
         return buildError(
                 ErrorCode.BAD_REQUEST, messageHelper.get(ErrorCode.BAD_REQUEST.getMessageKey()));
+    }
+
+    /**
+     * 必須のクエリパラメータが無い → 400 Bad Request（例: クーポン確認の {@code subtotal}）。
+     *
+     * <p>これが無いと下の {@link #handleGeneral} に拾われて 500 になっていた。
+     */
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<ErrorResponse> handleMissingParameter(
+            MissingServletRequestParameterException ex) {
+        log.warn("MissingServletRequestParameterException: {}", ex.getMessage());
+        return buildError(
+                ErrorCode.VALIDATION_ERROR,
+                messageHelper.get(ErrorCode.VALIDATION_ERROR.getMessageKey()),
+                Map.of(ex.getParameterName(), "必須です"));
     }
 
     /** 予期しない例外 → 500 Internal Server Error（詳細は隠してログに残す） */

@@ -315,7 +315,7 @@ public Partitioner orderAggregationPartitioner(NamedParameterJdbcTemplate jdbcTe
 StatelessSession session = sessionFactory.openStatelessSession();
 try {
     ScrollableResults<CustomerOrderDetail> results = session
-        .createQuery("SELECT d FROM CustomerOrderDetail d WHERE d.createdAt BETWEEN :from AND :to",
+        .createQuery("SELECT d FROM CustomerOrderDetail d WHERE d.createdAt >= :from AND d.createdAt < :to",
                 CustomerOrderDetail.class)
         .setParameter("from", from)
         .setParameter("to", to)
@@ -430,7 +430,7 @@ List<OrderDetailProjection> page = session
             d.id, d.product.id, d.order.customer.id, d.unitPrice, d.quantity)
         FROM CustomerOrderDetail d
         WHERE d.order.id BETWEEN :minId AND :maxId
-          AND d.createdAt BETWEEN :from AND :to
+          AND d.createdAt >= :from AND d.createdAt < :to  -- 半開区間。BETWEEN だと翌日 00:00 ちょうどが2日分に入る
           AND d.id > :lastId
         ORDER BY d.id
         """,

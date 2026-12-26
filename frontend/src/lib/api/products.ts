@@ -1,5 +1,6 @@
 import { apiFetch } from "./client";
 import type { components } from "./schema.d.ts";
+import type { Page } from "./page";
 
 /**
  * NOTE: imageUrl はバックエンドに追加済みだが、schema.d.ts はまだ再生成前のため
@@ -14,16 +15,25 @@ export type ProductSearchParams = {
   name?: string;
   description?: string;
   price?: number;
+  /** 0 始まりのページ番号 */
+  page?: number;
+  size?: number;
 };
 
-export function getProducts(params?: ProductSearchParams): Promise<Product[]> {
+export type ProductPage = Page<Product>;
+
+export function getProducts(
+  params?: ProductSearchParams,
+): Promise<ProductPage> {
   const query = new URLSearchParams();
   if (params?.name) query.set("name", params.name);
   if (params?.description) query.set("description", params.description);
   if (params?.price !== undefined) query.set("price", String(params.price));
+  if (params?.page !== undefined) query.set("page", String(params.page));
+  if (params?.size !== undefined) query.set("size", String(params.size));
 
   const qs = query.toString();
-  return apiFetch<Product[]>(`/api/customer/products${qs ? `?${qs}` : ""}`);
+  return apiFetch<ProductPage>(`/api/customer/products${qs ? `?${qs}` : ""}`);
 }
 
 export function getProduct(id: number): Promise<Product> {

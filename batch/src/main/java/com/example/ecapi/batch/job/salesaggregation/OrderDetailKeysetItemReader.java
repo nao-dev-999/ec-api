@@ -35,7 +35,7 @@ public class OrderDetailKeysetItemReader implements ItemStreamReader<OrderDetail
             JOIN Payment p ON p.customerOrder.id = d.order.id
             WHERE d.order.id BETWEEN :minId AND :maxId
               AND p.status = :status
-              AND p.capturedAt BETWEEN :from AND :to
+              AND p.capturedAt >= :from AND p.capturedAt < :to
               AND d.id > :lastId
             ORDER BY d.id
             """;

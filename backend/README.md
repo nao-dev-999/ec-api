@@ -159,7 +159,9 @@ docker-compose up -d
 SPRING_PROFILES_ACTIVE=local SPRING_DATASOURCE_PASSWORD=changeme ./gradlew :backend:bootRun
 ```
 
-起動時にFlywayが `src/main/resources/db/migration` のマイグレーションを自動適用してスキーマを構築する（`spring.jpa.hibernate.ddl-auto=validate` のためJPAはテーブルを作成しない）。`local`プロファイルでは併せて `src/main/resources/db/seed/R__init_data.sql` が適用され、商品100件・顧客50件・従業員50件（いずれもパスワードは `password123`）が投入される。
+起動時にFlywayが `src/main/resources/db/migration` のマイグレーションを自動適用してスキーマを構築する（`spring.jpa.hibernate.ddl-auto=validate` のためJPAはテーブルを作成しない）。`local`プロファイルでは併せて `src/main/resources/db/seed/R__init_data.sql` が適用され、商品100件・顧客50件・従業員50件（いずれもパスワードは `password`）が投入される。
+
+> `R__init_data.sql` 内のコメントには `password123` と書かれているが誤りで、正しいパスワードは `password`。このファイルは Flyway の繰り返し実行マイグレーション（`R__`）のため、コメントを直すだけでもチェックサムが変わり、既存のローカル DB で再実行されて重複エラーになる。そのためファイル自体は直していない。
 
 ---
 
@@ -207,7 +209,7 @@ http://localhost:8080/swagger-ui/index.html （`local`プロファイルでは `
 ```bash
 ### 管理者ログイン (セッションクッキーを取得)
 curl -v -c admin_cookies.txt -H "Content-Type: application/json" \
-  -d '{"email":"satou@example.com","password":"password123"}' \
+  -d '{"email":"satou@example.com","password":"password"}' \
   http://localhost:8080/api/auth/login
 
 ### 商品登録 (管理者、セッションクッキーを使用)
@@ -230,7 +232,7 @@ curl -s -b admin_cookies.txt -X PUT http://localhost:8080/api/admin/products/${P
 
 ### 購入者ログイン (セッションクッキーを取得)
 curl -v -c customer_cookies.txt -H "Content-Type: application/json" \
-  -d '{"email":"yamada@example.com","password":"password123"}' \
+  -d '{"email":"yamada@example.com","password":"password"}' \
   http://localhost:8080/api/customer/auth/login
 
 # 商品一覧・検索 (認証不要, name/description/price でAND検索)

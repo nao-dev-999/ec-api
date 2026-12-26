@@ -47,15 +47,16 @@ requestMatchers("/api/admin/**") の戻り値がこの AuthorizedUrl オブジ�
    - `/api/customer/products/**` → 認証不要（商品参照は誰でも可）
    - `/api/customer/auth/**` → 認証不要（顧客ログイン等）
    - `/api/customer/cart/**`, `/api/customer/me/**`, `/api/orders/**` → `CUSTOMER` ロール必須
-   - `/api/admin/**` → `ADMIN` または `PRODUCT_MANAGER` ロール必須
+   - `/api/admin/**` → `ADMIN`・`PRODUCT_MANAGER`・`SALES` のいずれかのロール必須
    - それ以外の全リクエスト → `denyAll()`（明示的に許可されていないパスは全拒否）
 5. **例外ハンドリング**（`ExceptionTranslationFilter` が後続Filterの例外を捕捉して委譲）
    - `authenticationEntryPoint`: 未認証アクセス時（401 Unauthorized）に `ErrorResponse` 形式（`code: UNAUTHORIZED`）の JSON を返却
    - `accessDeniedHandler`: 認可エラー時（403 Forbidden）に `ErrorResponse` 形式（`code: FORBIDDEN`）の JSON を返却
    - どちらも `FilterErrorResponseWriter` が担当する（詳細は [6.4 フィルター層のエラー](06-exception-handling.md#64-フィルター層のエラー401--403--429)）
 6. **カスタムフィルタ追加**（`addFilterBefore` / `addFilterAfter` によるチェーン内の前後挿入）
-   - `RequestTracingFilter` を `SecurityContextHolderFilter` の前に挿入
-   - `RequestLoggingFilter` を `RequestTracingFilter` の後に挿入
+   - `RequestTracingFilter` を `SecurityContextHolderFilter` の後に挿入（セッションから読み込んだ認証情報で MDC の `userId` を入れるため）
+   - `RateLimitingFilter` を `RequestTracingFilter` の後に挿入（ログイン済みはユーザー単位、未ログインは IP 単位で制限）
+   - `RequestLoggingFilter` をその後に挿入
 
 補足:
 - クラスレベルの `@EnableMethodSecurity` により、`@PreAuthorize` 等のメソッドレベル認可も併用可能。
