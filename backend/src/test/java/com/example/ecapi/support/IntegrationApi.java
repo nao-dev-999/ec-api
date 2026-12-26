@@ -24,10 +24,7 @@ import tools.jackson.databind.json.JsonMapper;
  */
 public class IntegrationApi {
 
-    /**
-     * testdata/integration/*.yml のアカウントに共通のパスワード（BCrypt ハッシュは R__init_data.sql と同じ。同ファイルのコメントは
-     * password123 だが、ハッシュの実際の値は password）。
-     */
+    /** testdata/integration/*.yml のアカウントに共通のパスワード（BCrypt ハッシュは開発用シード R__init_data.sql と同じ）。 */
     public static final String PASSWORD = "password";
 
     public static final String ADMIN = "it-admin@example.com";
