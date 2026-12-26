@@ -38,7 +38,8 @@ jobs:
 
       - name: Install Playwright browser
         working-directory: frontend
-        run: npx playwright install --with-deps chromium
+        # npx は未インストールのパッケージをその場で取得・実行しうるため、npm ci で入れたローカルの playwright を使う
+        run: ./node_modules/.bin/playwright install --with-deps chromium
 
       # バックエンドの代わりにモックAPI(e2e/mock-api/server.mjs)を起動してブラウザ操作をテストする
       - name: Run E2E tests
@@ -88,7 +89,8 @@ jobs:
 
       - name: Install Playwright browser
         working-directory: frontend
-        run: npx playwright install --with-deps chromium
+        # npx は未インストールのパッケージをその場で取得・実行しうるため、npm ci で入れたローカルの playwright を使う
+        run: ./node_modules/.bin/playwright install --with-deps chromium
 
       # PostgreSQL・Redis(docker compose)とバックエンドの起動、フロントエンドのビルドと起動は
       # playwright.system.config.ts の webServer が行う
