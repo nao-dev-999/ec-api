@@ -4,7 +4,9 @@
 // そこでバックエンド(Spring Boot)の代わりにこのサーバーを立て、
 // NEXT_PUBLIC_API_BASE_URL をここへ向けてブラウザ操作のテストを行う。
 //
-// 状態はメモリ上に持ち、テストごとに POST /__reset で初期化する。
+// 状態(商品・カート・注文)はメモリ上に持ち、テストごとに POST /__reset で初期化する。
+// 振る舞いはバックエンドの主要な仕様(在庫不足で 409、注文確定でカートを空にする 等)に合わせているが、
+// あくまで画面の操作を確かめるための代役であり、API の正しさはバックエンドの統合テストとシステム E2E で確かめる。
 import http from "node:http";
 
 const PORT = Number(process.env.MOCK_API_PORT ?? 3101);
@@ -17,7 +19,7 @@ const ADMIN = { email: "admin@example.com", password: "password" };
 const CUSTOMER_COOKIE = "e2e_customer_session";
 const ADMIN_COOKIE = "e2e_admin_session";
 
-const PRODUCTS = [
+const INITIAL_PRODUCTS = [
   {
     id: 1,
     name: "ワイヤレスイヤホン",
@@ -49,14 +51,20 @@ const SHIPPING_ADDRESS = {
   version: 0,
 };
 
+const COUPONS = [{ code: "E2E-500OFF", discountAmount: 500 }];
+
+let products;
 let cart;
+let orders;
 function reset() {
+  products = structuredClone(INITIAL_PRODUCTS);
   cart = new Map(); // productId -> { quantity, version }
+  orders = [];
 }
 reset();
 
 function cartItemResponse(productId) {
-  const product = PRODUCTS.find((p) => p.id === productId);
+  const product = products.find((p) => p.id === productId);
   const { quantity, version } = cart.get(productId);
   return {
     id: productId,
@@ -94,6 +102,78 @@ function send(res, status, body, headers = {}) {
 
 const unauthorized = (res) =>
   send(res, 401, { code: "UNAUTHORIZED", message: "Unauthorized" });
+const notFound = (res) =>
+  send(res, 404, { code: "NOT_FOUND", message: "Not found" });
+
+const now = () => new Date().toISOString();
+
+function adminProductResponse(product) {
+  return {
+    ...product,
+    createdAt: product.createdAt ?? "2026-01-01T00:00:00Z",
+    updatedAt: product.updatedAt ?? "2026-01-01T00:00:00Z",
+    version: product.version ?? 0,
+  };
+}
+
+// バックエンドの OrderService.create と同じ順で検証する: 在庫 → クーポン → 確定(在庫を減らしカートを空に)
+function createOrder({ items, couponCode, shippingAddressId }) {
+  if (shippingAddressId !== SHIPPING_ADDRESS.id) return [404, null];
+  for (const { productId, quantity } of items) {
+    const product = products.find((p) => p.id === productId);
+    if (!product) return [404, null];
+    if (product.stock < quantity) {
+      return [
+        409,
+        {
+          code: "INSUFFICIENT_STOCK",
+          message: `在庫が不足しています: ${product.name}`,
+        },
+      ];
+    }
+  }
+  let discountAmount = 0;
+  if (couponCode) {
+    const coupon = COUPONS.find((c) => c.code === couponCode);
+    if (!coupon)
+      return [404, { code: "COUPON_NOT_FOUND", message: "Coupon not found" }];
+    discountAmount = coupon.discountAmount;
+  }
+  const orderItems = items.map(({ productId, quantity }) => {
+    const product = products.find((p) => p.id === productId);
+    product.stock -= quantity;
+    return {
+      productId,
+      productName: product.name,
+      quantity,
+      unitPrice: product.price,
+      subtotal: product.price * quantity,
+    };
+  });
+  const subtotal = orderItems.reduce((sum, i) => sum + i.subtotal, 0);
+  const order = {
+    id: orders.length + 1,
+    customerId: 1,
+    status: "PENDING",
+    totalAmount: subtotal - discountAmount,
+    discountAmount,
+    couponCode: couponCode ?? null,
+    items: orderItems,
+    orderedAt: now(),
+    updatedAt: now(),
+    version: 0,
+    shippingRecipientName: SHIPPING_ADDRESS.recipientName,
+    shippingPostalCode: SHIPPING_ADDRESS.postalCode,
+    shippingPrefecture: SHIPPING_ADDRESS.prefecture,
+    shippingCity: SHIPPING_ADDRESS.city,
+    shippingAddressLine1: SHIPPING_ADDRESS.addressLine1,
+    shippingAddressLine2: SHIPPING_ADDRESS.addressLine2,
+    shippingPhoneNumber: SHIPPING_ADDRESS.phoneNumber,
+  };
+  orders.push(order);
+  cart.clear();
+  return [201, order];
+}
 
 async function handle(req, res) {
   const url = new URL(req.url, `http://localhost:${PORT}`);
@@ -101,6 +181,7 @@ async function handle(req, res) {
   const method = req.method;
   const cookies = parseCookies(req);
   const isCustomer = cookies[CUSTOMER_COOKIE] === "1";
+  const isAdmin = cookies[ADMIN_COOKIE] === "1";
 
   if (method === "POST" && path === "/__reset") {
     reset();
@@ -167,13 +248,12 @@ async function handle(req, res) {
 
   // --- 商品(未ログインでも閲覧可) ---
   if (method === "GET" && path === "/api/customer/products") {
-    return send(res, 200, PRODUCTS);
+    return send(res, 200, products);
   }
   let m = path.match(/^\/api\/customer\/products\/(\d+)$/);
   if (method === "GET" && m) {
-    const product = PRODUCTS.find((p) => p.id === Number(m[1]));
-    if (!product)
-      return send(res, 404, { code: "NOT_FOUND", message: "Not found" });
+    const product = products.find((p) => p.id === Number(m[1]));
+    if (!product) return notFound(res);
     return send(res, 200, product);
   }
   m = path.match(/^\/api\/customer\/products\/(\d+)\/reviews$/);
@@ -193,6 +273,93 @@ async function handle(req, res) {
   if (method === "GET" && m) {
     if (!isCustomer) return unauthorized(res);
     return send(res, 404, { code: "NOT_FOUND", message: "Not found" });
+  }
+
+  // --- 管理画面(従業員ログイン必須) ---
+  if (path.startsWith("/api/admin/")) {
+    if (!isAdmin) return unauthorized(res);
+    if (method === "GET" && path === "/api/admin/categories") {
+      return send(res, 200, []);
+    }
+    if (method === "GET" && path === "/api/admin/products") {
+      return send(res, 200, products.map(adminProductResponse));
+    }
+    if (method === "POST" && path === "/api/admin/products") {
+      const body = await readJson(req);
+      const product = {
+        id: Math.max(0, ...products.map((p) => p.id)) + 1,
+        name: body.name,
+        description: body.description ?? null,
+        price: body.price,
+        stock: body.stock,
+        imageUrl: body.imageUrl ?? null,
+        createdAt: now(),
+        updatedAt: now(),
+        version: 0,
+      };
+      products.push(product);
+      return send(res, 201, adminProductResponse(product));
+    }
+    m = path.match(/^\/api\/admin\/products\/(\d+)\/categories$/);
+    if (method === "GET" && m) return send(res, 200, []);
+    m = path.match(/^\/api\/admin\/products\/(\d+)$/);
+    if (m) {
+      const product = products.find((p) => p.id === Number(m[1]));
+      if (!product) return notFound(res);
+      if (method === "GET")
+        return send(res, 200, adminProductResponse(product));
+      if (method === "PUT") {
+        const body = await readJson(req);
+        if (body.version !== (product.version ?? 0)) {
+          return send(res, 409, {
+            code: "OPTIMISTIC_LOCK_CONFLICT",
+            message: "Conflict",
+          });
+        }
+        Object.assign(product, {
+          name: body.name ?? product.name,
+          description: body.description ?? product.description,
+          price: body.price ?? product.price,
+          stock: body.stock ?? product.stock,
+          imageUrl: body.imageUrl ?? product.imageUrl,
+          updatedAt: now(),
+          version: (product.version ?? 0) + 1,
+        });
+        return send(res, 200, adminProductResponse(product));
+      }
+      if (method === "DELETE") {
+        products = products.filter((p) => p.id !== product.id);
+        return send(res, 204);
+      }
+    }
+    return notFound(res);
+  }
+
+  // --- 注文(顧客ログイン必須) ---
+  if (path === "/api/orders" || path.startsWith("/api/orders/")) {
+    if (!isCustomer) return unauthorized(res);
+    if (method === "POST" && path === "/api/orders") {
+      const [status, body] = createOrder(await readJson(req));
+      return body ? send(res, status, body) : notFound(res);
+    }
+    if (method === "GET" && path === "/api/orders") {
+      const page = Number(url.searchParams.get("page") ?? 0);
+      const size = Number(url.searchParams.get("size") ?? 20);
+      const sorted = [...orders].reverse();
+      return send(res, 200, {
+        content: sorted.slice(page * size, (page + 1) * size),
+        page,
+        size,
+        totalElements: sorted.length,
+        totalPages: Math.ceil(sorted.length / size),
+      });
+    }
+    m = path.match(/^\/api\/orders\/(\d+)$/);
+    if (method === "GET" && m) {
+      const order = orders.find((o) => o.id === Number(m[1]));
+      return order ? send(res, 200, order) : notFound(res);
+    }
+    return notFound(res);
   }
 
   // --- ここから先はログイン必須 ---
@@ -229,6 +396,16 @@ async function handle(req, res) {
   }
   if (method === "GET" && path === "/api/customer/shipping-addresses") {
     return send(res, 200, [SHIPPING_ADDRESS]);
+  }
+  m = path.match(/^\/api\/customer\/coupons\/([^/]+)\/preview$/);
+  if (method === "GET" && m) {
+    const coupon = COUPONS.find((c) => c.code === decodeURIComponent(m[1]));
+    if (!coupon)
+      return send(res, 404, {
+        code: "COUPON_NOT_FOUND",
+        message: "Coupon not found",
+      });
+    return send(res, 200, coupon);
   }
 
   return send(res, 404, {
