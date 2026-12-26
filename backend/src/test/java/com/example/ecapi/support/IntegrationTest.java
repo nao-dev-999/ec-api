@@ -31,6 +31,6 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 @Retention(RetentionPolicy.RUNTIME)
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import(TestcontainersConfiguration.class)
+@Import({TestcontainersConfiguration.class, IntegrationApi.class})
 @ExtendWith({SpringExtension.class, TestDataExtension.class, DatabaseCleanupExtension.class})
 public @interface IntegrationTest {}

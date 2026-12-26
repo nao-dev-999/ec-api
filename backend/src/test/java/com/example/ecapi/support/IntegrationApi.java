@@ -7,7 +7,6 @@ import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
-import org.springframework.stereotype.Component;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
@@ -20,9 +19,9 @@ import tools.jackson.databind.json.JsonMapper;
  * パスワード照合・SecurityContext のセッション保存）を通す。MockMvc ではセッションは {@link MockHttpSession} に保存されるため、
  * 以降のリクエストには {@code .session(session)} で渡す。Cookie・Redis 上のセッションまで含めた確認はシステム E2E が担当する。
  *
- * <p>src/test 配下の {@code @Component} なので、{@code @SpringBootTest} のときだけ Bean になる。
+ * <p>{@link IntegrationTest} の {@code @Import} で Bean になる。{@code @Component} にすると、MockMvc を持たない他の
+ * {@code @SpringBootTest} にもコンポーネントスキャンで拾われて起動に失敗するため、付けない。
  */
-@Component
 public class IntegrationApi {
 
     /**
