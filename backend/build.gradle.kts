@@ -20,8 +20,8 @@ dependencies {
     implementation("com.bucket4j:bucket4j_jdk11-core:8.15.0")
     implementation("com.bucket4j:bucket4j_jdk11-lettuce:8.15.0")
 
-    implementation("org.mapstruct:mapstruct:1.6.3")
-    annotationProcessor("org.mapstruct:mapstruct-processor:1.6.3")
+    implementation("org.mapstruct:mapstruct:1.7.0")
+    annotationProcessor("org.mapstruct:mapstruct-processor:1.7.0")
     annotationProcessor("org.projectlombok:lombok-mapstruct-binding:0.2.0")
     // ─── PostgreSQL Driver ──────────────────────
     runtimeOnly("org.postgresql:postgresql")
@@ -53,7 +53,7 @@ dependencies {
     testImplementation("org.apache.poi:poi:6.0.1")
     testImplementation("org.apache.poi:poi-ooxml:6.0.1")
 
-    implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.3.0")
+    implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.3.1")
 }
 
 tasks.withType<Test> {
